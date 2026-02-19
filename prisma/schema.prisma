@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String // Hashed password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hostedRooms Room[]       @relation("HostedRooms")
+  memberships Membership[]
+  schedules   Schedule[]
+  messages    Message[]
+}
+
+model Room {
+  id           Int      @id @default(autoincrement())
+  title        String
+  activityType String // e.g., "Futebol", "RPG"
+  category     String // e.g., "Esporte", "Jogos"
+  minPeople    Int
+  maxPeople    Int
+  isPublic     Boolean  @default(true)
+  password     String? // Nullable if public
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  hostId Int
+  host   User @relation("HostedRooms", fields: [hostId], references: [id])
+
+  members  Membership[]
+  messages Message[]
+  events   Event[]
+}
+
+model Membership {
+  id       Int      @id @default(autoincrement())
+  userId   Int
+  roomId   Int
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  room Room @relation(fields: [roomId], references: [id])
+
+  @@unique([userId, roomId]) // User can start only once per room
+}
+
+model Schedule {
+  id     Int @id @default(autoincrement())
+  userId Int
+
+  // Storing time slots as JSON for flexibility in MVP
+  // Structure: { "monday": ["18:00-20:00"], "tuesday": [] }
+  timeSlots Json
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+
+  userId Int
+  roomId Int
+
+  user User @relation(fields: [userId], references: [id])
+  room Room @relation(fields: [roomId], references: [id])
+}
+
+model Event {
+  id            Int      @id @default(autoincrement())
+  title         String
+  description   String?
+  startDateTime DateTime
+  endDateTime   DateTime
+
+  roomId Int
+  room   Room @relation(fields: [roomId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
